@@ -1,0 +1,81 @@
+buildscript {
+	repositories {
+		jcenter()
+		mavenCentral()
+		gradlePluginPortal()
+
+		maven {
+			name = "forge"
+			url = "https://files.minecraftforge.net/maven"
+		}
+		maven {
+			name = "Jitpack"
+			url = "https://jitpack.io/"
+		}
+	}
+	dependencies {
+		classpath "com.github.realfork:ForgeGradle:FG_2.1-SNAPSHOT"
+		classpath "com.github.johnrengelman:shadow:6.1.0"
+	}
+}
+
+apply plugin: "net.minecraftforge.gradle.forge"
+apply plugin: "com.github.johnrengelman.shadow"
+
+group = modGroup
+version = modVersion
+archivesBaseName = modBaseName
+
+sourceCompatibility = targetCompatibility = JavaVersion.VERSION_1_8
+compileJava.options.encoding = 'UTF-8'
+
+minecraft {
+	version = project.forgeVersion
+	mappings = project.mcpVersion
+	makeObfSourceJar = false
+	runDir = "run"
+
+	clientRunArgs += ["--tweakClass xyz.forkdev.sessionpatcher.SessionPatcherTweaker"]
+}
+
+repositories {
+	mavenCentral()
+	maven { url 'https://jitpack.io/' }
+}
+
+jar {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+	manifest {
+		attributes(
+			"ModSide": "CLIENT",
+			"TweakClass": "xyz.forkdev.sessionpatcher.SessionPatcherTweaker",
+			"TweakOrder": "0"
+		)
+	}
+
+	enabled = false
+}
+
+reobf {
+	shadowJar {
+		classpath = sourceSets.main.compileClasspath
+	}
+}
+
+shadowJar {
+	archiveFileName = jar.archiveFileName
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+	exclude "META-INF/maven/**"
+	exclude "META-INF/versions/**"
+	exclude "**/module-info.class"
+	exclude "**/package-info.class"
+}
+
+sourceSets {
+	main.java.srcDirs = ["src/main/java"]
+	main.resources.srcDirs = ["src/main/resources"]
+}
+
+tasks.reobfJar.dependsOn(shadowJar)
